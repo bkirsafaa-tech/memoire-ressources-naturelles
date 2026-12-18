@@ -1,0 +1,5 @@
+# Fichiers générés par les do-files
+data/clean/*
+output/*
+logs/*
+!**/.gitkeep

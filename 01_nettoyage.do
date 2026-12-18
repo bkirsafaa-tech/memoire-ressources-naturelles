@@ -74,41 +74,41 @@ assert r(N) == 900
 misstable summarize pib_reel-urbanisation
 
 *------------------------------------------------------------------------------
-* 3. Variables du modèle en niveau
+* 3. Variables en niveau
 *------------------------------------------------------------------------------
 * Performance économique : logarithme du PIB réel
 generate ln_pib = ln(pib_reel)
 label variable ln_pib "Log du PIB réel"
 
-* Terme quadratique brut des rentes
-generate rentes_totales2 = rentes_totales^2
-label variable rentes_totales2 "Rentes totales au carré"
-
-* Rentes centrées sur leur moyenne : réduit la colinéarité entre le terme
-* linéaire et le terme quadratique (corrélation 0,95 -> 0,84)
-quietly summarize rentes_totales
-generate rentes_c  = rentes_totales - r(mean)
-generate rentes_c2 = rentes_c^2
-label variable rentes_c  "Rentes centrées"
-label variable rentes_c2 "Rentes centrées au carré"
+* Rentes totales (NRR) et terme quadratique pour tester la non-linéarité
+generate nrr  = rentes_totales
+generate NRR2 = nrr^2
+label variable nrr  "Rentes totales des ressources naturelles (% PIB)"
+label variable NRR2 "Rentes totales au carré"
 
 *------------------------------------------------------------------------------
-* 4. Variables du modèle de court terme (premières différences)
-*    Perte de la première année : 870 observations
+* 4. Transformations retenues après le test CIPS (voir 02_tests.do)
+*    I(0) : nrr, NRR2, services du capital, épuisement, urbanisation -> niveau
+*    I(1) : ln_pib, rentes minières, emploi, renouvelables, CO2,
+*           contrôle de la corruption                              -> D.
+*    I(2) : capital humain                                         -> D2.
+*    La seconde différence fait perdre 2 ans par pays : 840 observations
 *------------------------------------------------------------------------------
-generate d_ln_pib     = D.ln_pib
-generate d_rentes     = D.rentes_totales
-generate d_rentes2    = d_rentes^2
-generate d_epuisement = D.epuisement
-generate d_corruption = D.controle_corruption
-generate d_emploi     = D.emploi
+generate d_ln_pib        = D.ln_pib
+generate d2_hc           = D2.capital_humain
+generate d_minieres      = D.rentes_minieres
+generate d_emploi        = D.emploi
+generate d_renouvelables = D.renouvelables
+generate d_co2           = D.emissions_co2
+generate d_corruption    = D.controle_corruption
 
-label variable d_ln_pib     "Variation du log du PIB réel (≈ croissance)"
-label variable d_rentes     "Variation des rentes naturelles"
-label variable d_rentes2    "Variation des rentes au carré"
-label variable d_epuisement "Variation de l'épuisement des ressources"
-label variable d_corruption "Variation du contrôle de la corruption"
-label variable d_emploi     "Variation de l'emploi"
+label variable d_ln_pib        "Variation du log du PIB réel (≈ croissance)"
+label variable d2_hc           "Seconde différence du capital humain"
+label variable d_minieres      "Variation des rentes minières"
+label variable d_emploi        "Variation de l'emploi"
+label variable d_renouvelables "Variation des énergies renouvelables"
+label variable d_co2           "Variation des émissions de CO2 par habitant"
+label variable d_corruption    "Variation du contrôle de la corruption"
 
 *------------------------------------------------------------------------------
 * 5. Statistiques descriptives et corrélations
@@ -126,15 +126,14 @@ esttab using "$output/tab1_descriptives.rtf", replace                     ///
     label nonumber noobs title("Tableau 1 – Statistiques descriptives")
 
 * Corrélations principales
-pwcorr ln_pib rentes_totales epuisement controle_corruption               ///
-       capital_humain emploi population, sig
+pwcorr ln_pib rentes_totales epuisement capital_humain emploi             ///
+       controle_corruption, sig
 
-* Effet du centrage sur la colinéarité du terme quadratique
-pwcorr rentes_totales rentes_totales2
-pwcorr rentes_c rentes_c2
+* Corrélations à surveiller : rentes-épuisement (0,77), capital humain-corruption (0,74)
+pwcorr rentes_totales epuisement capital_humain controle_corruption
 
 * Emploi et population sont quasi colinéaires (r = 0,997) :
-* ils ne sont jamais introduits ensemble dans un même modèle
+* la population est retirée de toutes les spécifications
 pwcorr emploi population
 
 *------------------------------------------------------------------------------
